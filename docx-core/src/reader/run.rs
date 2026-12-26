@@ -115,7 +115,9 @@ impl ElementReader for Run {
                                 XMLElement::Text => text_state = TextState::Text,
                                 XMLElement::DeleteText => text_state = TextState::Delete,
                                 XMLElement::Break => {
-                                    if let Some(a) = attributes.first() {
+                                    if let Some(a) =
+                                        attributes.iter().find(|a| a.name.local_name == "type")
+                                    {
                                         run = run.add_break(BreakType::from_str(&a.value)?)
                                     } else {
                                         run = run.add_break(BreakType::TextWrapping)
@@ -143,7 +145,8 @@ impl ElementReader for Run {
                                 XMLElement::InstrText => loop {
                                     let e = r.next_event();
                                     match e {
-                                        Ok(XmlEvent::Characters(c)) => {
+                                        Ok(XmlEvent::Characters(c))
+                                        | Ok(XmlEvent::Whitespace(c)) => {
                                             run.children.push(RunChild::InstrTextString(c));
                                             break;
                                         }
@@ -393,6 +396,32 @@ mod tests {
                 run_property: RunProperty::default(),
             }
         );
+    }
+
+    #[test]
+    fn test_read_br_with_clear() {
+        let c = r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:r><w:br w:clear="all"/><w:br w:clear="all" w:type="page"/></w:r>
+</w:document>"#;
+        let mut parser = EventReader::new(c.as_bytes());
+        let run = Run::read(&mut parser, &[]).unwrap();
+        assert_eq!(
+            run.children,
+            vec![
+                RunChild::Break(Break::new(BreakType::TextWrapping)),
+                RunChild::Break(Break::new(BreakType::Page)),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_read_instr_text_of_spaces() {
+        let c = r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:r><w:instrText xml:space="preserve"> </w:instrText></w:r>
+</w:document>"#;
+        let mut parser = EventReader::new(c.as_bytes());
+        let run = Run::read(&mut parser, &[]).unwrap();
+        assert_eq!(run.children, vec![RunChild::InstrTextString(" ".into())]);
     }
 
     #[test]
