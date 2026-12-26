@@ -172,8 +172,8 @@ impl ElementReader for RunProperty {
                                 rp = rp.shading(shd);
                             }
                         }
-                        XMLElement::Vanish => rp = rp.vanish(),
-                        XMLElement::SpecVanish => rp = rp.spec_vanish(),
+                        XMLElement::Vanish if read_bool(&attributes) => rp = rp.vanish(),
+                        XMLElement::SpecVanish if read_bool(&attributes) => rp = rp.spec_vanish(),
                         XMLElement::TextBorder => {
                             if let Ok(attr) = read_border(&attributes) {
                                 let mut border = TextBorder::new()

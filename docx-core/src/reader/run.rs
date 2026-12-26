@@ -396,6 +396,16 @@ mod tests {
     }
 
     #[test]
+    fn test_read_vanish_false() {
+        let c = r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:r><w:rPr><w:vanish w:val="0"/><w:specVanish w:val="false"/></w:rPr></w:r>
+</w:document>"#;
+        let mut parser = EventReader::new(c.as_bytes());
+        let run = Run::read(&mut parser, &[]).unwrap();
+        assert_eq!(run.run_property, RunProperty::default());
+    }
+
+    #[test]
     fn test_read_empty_br() {
         let c = r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:r><w:br /></w:r>
